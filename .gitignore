@@ -7,3 +7,7 @@
 !/.github/
 # POC versionnés ici (déployés avec la home)
 !/carousel/
+# secrets et compteurs, jamais dans git
+.env
+*.env
+carousel-usage-*.json

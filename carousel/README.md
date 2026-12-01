@@ -24,3 +24,17 @@ C'est une PWA. Sur Android (Chrome), une invite propose de l'installer. Sur iPho
 Une fois installée, elle marche hors ligne (le service worker `sw.js` garde la page en cache). Sur Android, elle apparaît aussi dans le menu « Partager » de la galerie : on y envoie directement ses photos.
 
 Après une modif de `index.html`, rien à faire : le service worker va chercher la page sur le réseau d'abord. Si on change la liste des fichiers mis en cache, il faut incrémenter `VERSION` dans `sw.js`.
+
+## Description et tags
+
+Sous l'aperçu, le bouton « Proposer description et tags » envoie les slides (réduites à 1024 px) à Claude, qui propose une description en français, des hashtags et des mentions. Les @ ne viennent que de la liste « Comptes à taguer », gardée dans le navigateur : Claude ne devine jamais un compte. On peut retirer un tag d'un toucher, puis copier la légende complète.
+
+L'appel passe par `api/legende.php`, un petit proxy PHP : la clé API reste sur le serveur. Il lit un fichier `.env` posé dans `carousel/api/` (bloqué par le `.htaccess` du dossier et ignoré par git) ou dans `~/sites/` (hors du web) :
+
+```
+CLAUDE_API_KEY=sk-ant-...
+CAROUSEL_CODE=un-mot-de-passe   # conseillé, sinon n'importe qui peut utiliser la clé
+CLAUDE_MODEL=claude-opus-5-5    # facultatif, claude-sonnet-5-5 coûte deux fois moins
+LIMITE_JOUR=200                 # facultatif, appels par jour en tout
+LIMITE_JOUR_IP=40               # facultatif, appels par jour et par IP
+```

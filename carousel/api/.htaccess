@@ -1,0 +1,10 @@
+# Le .env (clé API) et les compteurs d'usage ne doivent jamais être servis par le web.
+<FilesMatch "(^\.|\.(env|json|log)$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
