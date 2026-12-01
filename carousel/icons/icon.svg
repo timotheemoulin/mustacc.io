@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#1a110c"/>
+  <!-- trois slides, celle du milieu au premier plan -->
+  <rect x="66" y="150" width="120" height="150" rx="10" fill="none" stroke="#8f7f66" stroke-width="12"/>
+  <rect x="326" y="150" width="120" height="150" rx="10" fill="none" stroke="#8f7f66" stroke-width="12"/>
+  <rect x="166" y="112" width="180" height="226" rx="14" fill="#f0e2c4"/>
+  <!-- moustache -->
+  <g transform="translate(184 196) scale(0.72)">
+    <path d="M100 28C112 18 134 17 154 25C172 32 186 30 195 8C191 26 181 43 160 52C140 61 112 58 100 50Z" fill="#d9863b"/>
+    <path d="M100 28C88 18 66 17 46 25C28 32 14 30 5 8C9 26 19 43 40 52C60 61 88 58 100 50Z" fill="#d9863b"/>
+  </g>
+  <!-- points du carousel -->
+  <circle cx="226" cy="388" r="11" fill="#8f7f66"/>
+  <circle cx="256" cy="388" r="11" fill="#d9863b"/>
+  <circle cx="286" cy="388" r="11" fill="#8f7f66"/>
+</svg>

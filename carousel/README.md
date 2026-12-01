@@ -16,3 +16,11 @@ Tout tourne dans le navigateur. Les photos ne sont envoyées nulle part.
 ## Technique
 
 Un seul `index.html`, aucune dépendance (le zip est écrit à la main, sans compression puisque les JPEG le sont déjà). Les polices viennent de Google Fonts.
+
+## Appli sur l'écran d'accueil
+
+C'est une PWA. Sur Android (Chrome), une invite propose de l'installer. Sur iPhone, un bandeau explique la marche : Partager, puis « Sur l'écran d'accueil ». Le bandeau se range pour 30 jours quand on le ferme, et un bouton « Installer » reste dans l'en-tête.
+
+Une fois installée, elle marche hors ligne (le service worker `sw.js` garde la page en cache). Sur Android, elle apparaît aussi dans le menu « Partager » de la galerie : on y envoie directement ses photos.
+
+Après une modif de `index.html`, rien à faire : le service worker va chercher la page sur le réseau d'abord. Si on change la liste des fichiers mis en cache, il faut incrémenter `VERSION` dans `sw.js`.

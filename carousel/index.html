@@ -2,7 +2,15 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a110c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carousel">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Carousel · mustacc.io</title>
 <meta name="description" content="Recadre tes photos pour un carousel Instagram : 4:5, 1:1, 3:4, panoramas découpés en slides continues. Tout reste dans ton navigateur.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +32,22 @@
   button,select,input{font:inherit;color:inherit}
   :focus-visible{outline:2px solid var(--copper);outline-offset:2px}
 
+  body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   header{border-bottom:1px solid var(--line-soft)}
+  .bar-r{display:flex;align-items:center;gap:16px}
+  .inst-link{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;background:none;border:1px solid var(--line);color:var(--crema-2);padding:6px 10px;border-radius:2px;cursor:pointer}
+  .inst-link:hover{border-color:var(--copper);color:var(--copper)}
+
+  /* ---------- invite d'installation ---------- */
+  .install{display:flex;align-items:center;gap:14px;padding:12px clamp(16px,3vw,32px);background:var(--ground-3);border-bottom:1px solid var(--line)}
+  .install[hidden]{display:none}
+  .install img{width:40px;height:40px;border-radius:9px;flex:none}
+  .install p{margin:0;flex:1;font-size:14.5px;line-height:1.4;color:var(--crema-2)}
+  .install p strong{color:var(--crema);font-weight:600}
+  .install .ios-share{display:inline-block;width:14px;height:17px;vertical-align:-3px;margin:0 2px}
+  .install .btn{padding:9px 14px;flex:none}
+  .install .x{background:none;border:0;color:var(--muted);font-size:22px;line-height:1;width:32px;height:32px;cursor:pointer;flex:none}
+  .install .x:hover{color:var(--copper)}
   .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;padding:0 clamp(16px,3vw,32px)}
   .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em}
   .brand .tld{color:var(--copper)}
@@ -114,9 +137,19 @@
     <a class="brand" href="/" aria-label="Retour à mustacc.io">
       <span>mustacc<span class="tld">.io</span></span><small>Carousel</small>
     </a>
-    <span class="privacy">Tes photos ne quittent pas ton navigateur.</span>
+    <span class="bar-r">
+      <span class="privacy">Tes photos ne quittent pas ton navigateur.</span>
+      <button type="button" class="inst-link" id="inst-link" hidden>Installer</button>
+    </span>
   </div>
 </header>
+
+<div class="install" id="install" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <p id="install-txt"></p>
+  <button type="button" class="btn" id="install-go" hidden>Installer</button>
+  <button type="button" class="x" id="install-x" aria-label="Plus tard">×</button>
+</div>
 
 <div class="app">
   <aside>
@@ -171,7 +204,7 @@
       <div class="drop" id="drop">
         <div class="frame" aria-hidden="true"><span></span><span></span></div>
         <h1>Dépose tes photos ici</h1>
-        <p>Ou clique pour les choisir, ou colle-les (Ctrl+V). Une photo large peut s'étaler sur plusieurs slides pour un panorama qui défile sans couture.</p>
+        <p><span id="drop-how">Ou clique pour les choisir, ou colle-les (Ctrl+V).</span> Une photo large peut s'étaler sur plusieurs slides pour un panorama qui défile sans couture.</p>
       </div>
       <span class="help">Glisser pour cadrer · molette / pincer pour zoomer · double-clic pour recentrer</span>
     </div>
@@ -472,6 +505,62 @@ if(navigator.canShare && navigator.canShare({files:[new File([''],'t.jpg',{type:
 
 let toastT=0;
 function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2400); }
+
+/* ---------- PWA : service worker, invite d'installation, photos partagées ---------- */
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js').catch(err=>console.warn('SW',err));
+}
+const standalone=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+const ua=navigator.userAgent;
+const isIOS=/iPad|iPhone|iPod/.test(ua) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+const store={ get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+const snoozed=()=>Date.now()-(+store.get('carousel-install-later')||0) < 30*864e5;
+let deferred=null;
+const SHARE_ICO='<svg class="ios-share" viewBox="0 0 14 17" aria-hidden="true"><path d="M7 1v10M3.5 4.5 7 1l3.5 3.5M4 7H1.5v9h11V7H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function showInstall(force){
+  if(standalone) return;
+  if(!force && snoozed()){ $('inst-link').hidden=!(deferred||isIOS); return; }
+  if(deferred){
+    $('install-txt').innerHTML='<strong>Mets Carousel sur ton écran d\'accueil.</strong> Il s\'ouvre comme une appli, même hors ligne, et tu peux lui partager tes photos depuis la galerie.';
+    $('install-go').hidden=false;
+  } else if(isIOS){
+    $('install-txt').innerHTML='<strong>Mets Carousel sur ton écran d\'accueil&nbsp;:</strong> touche '+SHARE_ICO+' Partager, puis «&nbsp;Sur l\'écran d\'accueil&nbsp;».';
+    $('install-go').hidden=true;
+  } else return;
+  $('install').hidden=false; $('inst-link').hidden=true;
+}
+function hideInstall(snooze){
+  $('install').hidden=true;
+  if(snooze) store.set('carousel-install-later',Date.now());
+  $('inst-link').hidden=standalone||!(deferred||isIOS);
+}
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferred=e; showInstall(); });
+window.addEventListener('appinstalled',()=>{ deferred=null; hideInstall(false); $('inst-link').hidden=true; toast('Carousel est sur ton écran d\'accueil'); });
+$('install-x').onclick=()=>hideInstall(true);
+$('inst-link').onclick=()=>showInstall(true);
+$('install-go').onclick=async()=>{
+  if(!deferred) return;
+  deferred.prompt();
+  const {outcome}=await deferred.userChoice;
+  deferred=null;
+  hideInstall(outcome!=='accepted');
+};
+if(isIOS) showInstall();
+if(matchMedia('(pointer: coarse)').matches) $('drop-how').textContent='Touche ici pour choisir tes photos.';
+
+// photos reçues via « Partager » depuis la galerie (appli installée sur Android)
+if(new URLSearchParams(location.search).has('partage') && 'caches' in window){
+  history.replaceState(null,'',location.pathname);
+  (async()=>{
+    const cache=await caches.open('carousel-shared'); const files=[];
+    for(const req of await cache.keys()){
+      const res=await cache.match(req); const blob=await res.blob();
+      files.push(new File([blob],decodeURIComponent(res.headers.get('x-name')||'photo.jpg'),{type:blob.type}));
+      await cache.delete(req);
+    }
+    addFiles(files);
+  })().catch(err=>console.warn(err));
+}
 
 sync();
 })();
