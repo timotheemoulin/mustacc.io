@@ -5,3 +5,5 @@
 !/README.md
 !/.gitignore
 !/.github/
+# POC versionnés ici (déployés avec la home)
+!/carousel/
