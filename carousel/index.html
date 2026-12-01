@@ -215,12 +215,12 @@
     <div class="p-fmt">
       <span class="lbl" id="l-fmt">Format des slides</span>
       <div class="seg" id="fmt" role="group" aria-labelledby="l-fmt">
-        <button type="button" data-w="1080" data-h="1350" aria-pressed="true"><i style="width:12px;height:15px"></i>4:5</button>
-        <button type="button" data-w="1080" data-h="1440" aria-pressed="false"><i style="width:12px;height:16px"></i>3:4</button>
+        <button type="button" data-w="1080" data-h="1350" aria-pressed="false"><i style="width:12px;height:15px"></i>4:5</button>
+        <button type="button" data-w="1080" data-h="1440" aria-pressed="true"><i style="width:12px;height:16px"></i>3:4</button>
         <button type="button" data-w="1080" data-h="1080" aria-pressed="false"><i style="width:14px;height:14px"></i>1:1</button>
         <button type="button" data-w="1080" data-h="566" aria-pressed="false"><i style="width:17px;height:9px"></i>1.91</button>
       </div>
-      <p class="hint" id="fmt-hint">1080 × 1350 px. Le format qui prend le plus de place dans le fil.</p>
+      <p class="hint" id="fmt-hint">1080 × 1440 px. Le ratio de la grille du profil depuis 2025.</p>
     </div>
 
     <div class="p-photos">
@@ -324,7 +324,7 @@ const FMT_HINTS={
   '1080x566':'1080 × 566 px. Paysage, petit dans le fil.'
 };
 
-const S={W:1080,H:1350,photos:[],cur:-1,grid:true};
+const S={W:1080,H:1440,photos:[],cur:-1,grid:true};
 const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
 
 /* ---------- géométrie ----------

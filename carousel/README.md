@@ -6,7 +6,7 @@ Tout tourne dans le navigateur. Les photos ne sont envoyées nulle part.
 
 ## Ce que ça fait
 
-- Formats : 4:5 (1080 × 1350), 3:4 (1080 × 1440), 1:1 (1080 × 1080) et paysage 1.91:1 (1080 × 566).
+- Formats : 3:4 (1080 × 1440, par défaut), 4:5 (1080 × 1350), 1:1 (1080 × 1080) et paysage 1.91:1 (1080 × 566).
 - Une photo peut couvrir plusieurs slides. Une photo large est découpée en slides contiguës, ce qui donne l'effet panorama qui défile sans couture quand on swipe. L'outil propose un nombre de slides selon le ratio de la photo.
 - Cadrage à la souris ou au doigt : glisser pour déplacer, molette ou pincement pour zoomer, flèches du clavier pour ajuster finement, double-clic pour recentrer.
 - Dézoomer sous « Remplir » ajoute un fond de couleur (blanc par défaut), pratique pour garder une photo entière.
