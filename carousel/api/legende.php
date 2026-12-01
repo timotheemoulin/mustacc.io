@@ -18,16 +18,19 @@
  */
 
 declare(strict_types=1);
+// Un avertissement PHP affiché avant le JSON casserait la réponse : on le journalise au lieu de l'afficher.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
-function repondre(int $code, array $data): never {
+function repondre(int $code, array $data): void {
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
-function erreur(int $code, string $msg, array $extra = []): never {
+function erreur(int $code, string $msg, array $extra = []): void {
     repondre($code, ['erreur' => $msg] + $extra);
 }
 
@@ -36,9 +39,9 @@ function lire_env(string $fichier): array {
     $vars = [];
     foreach (file($fichier, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $ligne) {
         $ligne = trim($ligne);
-        if ($ligne === '' || $ligne[0] === '#' || !str_contains($ligne, '=')) continue;
+        if ($ligne === '' || $ligne[0] === '#' || strpos($ligne, '=') === false) continue;
         [$k, $v] = array_map('trim', explode('=', $ligne, 2));
-        if (str_starts_with($k, 'export ')) $k = trim(substr($k, 7));
+        if (substr($k, 0, 7) === 'export ') $k = trim(substr($k, 7));
         if (strlen($v) >= 2 && ($v[0] === '"' || $v[0] === "'") && $v[-1] === $v[0]) $v = substr($v, 1, -1);
         $vars[$k] = $v;
     }
@@ -52,14 +55,28 @@ foreach ($candidats as $f) {
 $cfg = fn(string $k, ?string $defaut = null) => ($env[$k] ?? null) ?: (getenv($k) ?: $defaut);
 
 $cle = $cfg('CLAUDE_API_KEY') ?: $cfg('ANTHROPIC_API_KEY');
-if (!$cle) erreur(503, "La clé API n'est pas configurée sur le serveur.");
 $modele     = $cfg('CLAUDE_MODEL', 'claude-opus-5-5');
 $codeAttendu = $cfg('CAROUSEL_CODE');
 $limiteJour = max(1, (int)$cfg('LIMITE_JOUR', '200'));
 $limiteIp   = max(1, (int)$cfg('LIMITE_JOUR_IP', '40'));
 $baseUrl    = rtrim($cfg('ANTHROPIC_BASE_URL', 'https://api.anthropic.com'), '/');
 
+/* ---------- diagnostic : /carousel/api/legende.php?diag ---------- */
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_GET['diag'])) {
+    repondre(200, [
+        'php' => PHP_VERSION,
+        'curl' => function_exists('curl_init'),
+        'env' => $dossierEnv === null ? 'introuvable' : ($dossierEnv === __DIR__ ? 'carousel/api/.env' : '~/sites/.env'),
+        'cle_presente' => (bool)$cle,
+        'cle_format_ok' => (bool)$cle && strpos((string)$cle, 'sk-ant-') === 0,
+        'code_requis' => $codeAttendu !== null && $codeAttendu !== '',
+        'modele' => $modele,
+    ]);
+}
+
 /* ---------- garde-fous ---------- */
+if (!$cle) erreur(503, "La clé API n'est pas trouvée sur le serveur (fichier .env ou variable CLAUDE_API_KEY).");
+if (!function_exists('curl_init')) erreur(500, "L'extension PHP cURL manque sur le serveur.");
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') erreur(405, 'Méthode non autorisée.');
 $origine = $_SERVER['HTTP_ORIGIN'] ?? '';
 if ($origine !== '' && parse_url($origine, PHP_URL_HOST) !== strtok($_SERVER['HTTP_HOST'] ?? '', ':')) {
@@ -178,19 +195,17 @@ curl_setopt_array($ch, [
 $rep = curl_exec($ch);
 $http = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 $errCurl = curl_error($ch);
-curl_close($ch);
 
 if ($rep === false) erreur(502, "Impossible de joindre Claude ($errCurl).");
 $msg = json_decode($rep, true);
 if ($http !== 200 || !is_array($msg)) {
     error_log("carousel/legende: HTTP $http " . substr((string)$rep, 0, 500));
     $type = $msg['error']['type'] ?? '';
-    $texteErr = match (true) {
-        $http === 401 => "La clé API est refusée.",
-        $http === 429 => "Claude est saturé ou le quota de la clé est atteint. Réessaie dans un moment.",
-        $type === 'invalid_request_error' => "Claude a refusé la requête : " . ($msg['error']['message'] ?? ''),
-        default => "Claude ne répond pas correctement (HTTP $http).",
-    };
+    $detail = is_array($msg) ? (string)($msg['error']['message'] ?? '') : '';
+    if ($http === 401) $texteErr = "La clé API est refusée par Claude (vérifie CLAUDE_API_KEY).";
+    elseif ($http === 429) $texteErr = "Claude est saturé ou le quota de la clé est atteint. Réessaie dans un moment.";
+    elseif ($http === 400 && $detail !== '') $texteErr = "Claude a refusé la requête : " . $detail;
+    else $texteErr = "Claude ne répond pas correctement (HTTP $http)" . ($detail !== '' ? " : $detail" : '.');
     erreur(502, $texteErr);
 }
 if (($msg['stop_reason'] ?? '') === 'refusal') erreur(422, "Claude n'a pas voulu décrire ces images.");
@@ -211,6 +226,11 @@ $mentions = [];
 foreach ((array)($json['mentions'] ?? []) as $m) {
     $k = strtolower(ltrim(trim((string)$m), '@'));
     if (isset($comptes[$k]) && !in_array($comptes[$k]['nom'], $mentions, true)) $mentions[] = $comptes[$k]['nom'];
+}
+
+if (trim((string)($json['description'] ?? '')) === '' && !$tags) {
+    error_log('carousel/legende: réponse vide ' . substr((string)$rep, 0, 500));
+    erreur(502, 'Claude a répondu, mais sans texte. Réessaie.');
 }
 
 repondre(200, [

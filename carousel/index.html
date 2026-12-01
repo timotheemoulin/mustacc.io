@@ -585,13 +585,15 @@ $('cap-go').onclick=async()=>{
     const body={images:S.photos.slice(0,10).map(p=>({type:'image/jpeg',data:photoForClaude(p)})),
       contexte:$('cap-ctx').value, comptes:$('cap-comptes').value, code:$('cap-code').value};
     const r=await fetch('api/legende.php',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
-    let d={}; try{ d=await r.json(); }catch(e){}
+    const raw=await r.text(); let d=null; try{ d=JSON.parse(raw); }catch(e){ try{ d=JSON.parse(raw.slice(raw.indexOf('{'))); }catch(e2){} }
+    if(!d){ console.warn('legende.php',r.status,raw.slice(0,500)); throw new Error(`Le serveur a répondu HTTP ${r.status} sans JSON : ${raw.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160)||'réponse vide'}`); }
     if(r.status===401 && d.code_requis){
       $('cap-code-wrap').hidden=false; $('cap-code').focus();
       capError($('cap-code').value ? 'Code incorrect.' : 'Il faut le code d\'accès pour utiliser Claude ici.');
       return;
     }
     if(!r.ok) throw new Error(d.erreur||`Erreur ${r.status}`);
+    if(!d.description && !(d.hashtags||[]).length) throw new Error('Claude a répondu, mais sans texte. Réessaie.');
     store.set(capKeys.code,$('cap-code').value);
     $('cap-desc').value=d.description||'';
     const at=$('cap-at'), tg=$('cap-tags'); at.innerHTML=''; tg.innerHTML='';
