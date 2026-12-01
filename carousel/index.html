@@ -133,7 +133,13 @@
   .cap textarea,.cap input[type=text],.cap input[type=password]{width:100%;background:var(--ground);border:1px solid var(--line);border-radius:2px;padding:9px 11px;font-family:var(--body);font-size:16px;line-height:1.45;color:var(--crema);resize:vertical}
   .cap textarea:focus,.cap input:focus{outline:none;border-color:var(--copper)}
   .cap textarea::placeholder,.cap input::placeholder{color:var(--muted)}
-  .cap details summary{cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  .cap .cap-sum{cursor:pointer;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em;color:var(--crema);margin:0;list-style:none;display:flex;align-items:center;gap:10px}
+  .cap .cap-sum::-webkit-details-marker{display:none}
+  .cap .cap-sum::before{content:"";width:7px;height:7px;border-right:1.5px solid var(--copper);border-bottom:1.5px solid var(--copper);transform:rotate(-45deg);transition:transform .15s}
+  .cap details[open]>.cap-sum::before{transform:rotate(45deg)}
+  .cap .cap-sum span{font-family:var(--mono);font-weight:400;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .cap .cap-sum:hover{color:var(--copper)}
+  .cap details details summary{cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
   .cap details summary:hover{color:var(--copper)}
   .cap-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
   .cap-note{font-size:13px;color:var(--muted)}
@@ -236,10 +242,12 @@
       </div>
       <div class="slides" id="slides"><span class="empty">Les slides apparaîtront ici, dans l'ordre d'Instagram.</span></div>
     </div>
-    <section class="cap" id="cap" hidden aria-labelledby="cap-t">
-      <div class="cap-grid">
+    <section class="cap" id="cap" hidden>
+     <details id="cap-box">
+      <summary class="cap-sum">Description et tags <span>· proposés par Claude</span></summary>
+      <div class="cap-grid" style="margin-top:14px">
         <div>
-          <label class="lbl" id="cap-t" for="cap-ctx">Description et tags</label>
+          <label class="lbl" for="cap-ctx">Contexte</label>
           <textarea id="cap-ctx" rows="2" placeholder="Contexte (facultatif) : lieu, occasion, ce que tu veux mettre en avant…"></textarea>
         </div>
         <div>
@@ -265,6 +273,7 @@
           <span class="cap-note">Touche un tag pour l'enlever ou le remettre.</span>
         </div>
       </div>
+     </details>
     </section>
   </main>
 </div>
@@ -567,6 +576,8 @@ countAcc();
 $('cap-comptes').addEventListener('input',()=>{ store.set(capKeys.comptes,$('cap-comptes').value); countAcc(); });
 if(!$('cap-comptes').value) $('cap-acc').open=false;
 $('cap-code').value=store.get(capKeys.code)||'';
+$('cap-box').open=store.get('carousel-cap-open')==='1';
+$('cap-box').addEventListener('toggle',()=>store.set('carousel-cap-open',$('cap-box').open?'1':'0'));
 
 function photoForClaude(p){
   // le cadre complet de la photo (ce qui sera publié), réduit à 1024 px de long
