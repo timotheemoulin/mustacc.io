@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carousel · mustacc.io</title>
+<meta name="description" content="Recadre tes photos pour un carousel Instagram : 4:5, 1:1, 3:4, panoramas découpés en slides continues. Tout reste dans ton navigateur.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Source+Serif+4:opsz,wght@8..60,300..600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --ground:#1a110c;--ground-2:#22170f;--ground-3:#2a1d14;
+    --line:#3a2a1f;--line-soft:#2c1f17;
+    --crema:#f0e2c4;--crema-2:#c9b896;--muted:#8f7f66;
+    --copper:#d9863b;--copper-deep:#a85a1d;--steel:#95a7b3;
+    --display:"Bricolage Grotesque",Georgia,serif;
+    --body:"Source Serif 4",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{color-scheme:dark}
+  body{margin:0;background:var(--ground);color:var(--crema);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
+  a{color:inherit}
+  button,select,input{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--copper);outline-offset:2px}
+
+  header{border-bottom:1px solid var(--line-soft)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;height:56px;padding:0 clamp(16px,3vw,32px)}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em}
+  .brand .tld{color:var(--copper)}
+  .brand small{font-family:var(--mono);font-weight:400;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-left:6px}
+  .privacy{font-family:var(--mono);font-size:11.5px;letter-spacing:.04em;color:var(--muted)}
+  @media (max-width:640px){.privacy{display:none}}
+
+  .app{flex:1;display:grid;grid-template-columns:280px minmax(0,1fr);min-height:0}
+  @media (max-width:860px){.app{grid-template-columns:1fr}}
+
+  /* ---------- panneau ---------- */
+  aside{border-right:1px solid var(--line-soft);padding:20px;display:flex;flex-direction:column;gap:22px;background:var(--ground-2)}
+  @media (max-width:860px){aside{border-right:0;border-bottom:1px solid var(--line-soft);order:2}}
+  .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:block}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:2px;overflow:hidden}
+  .seg button{background:transparent;border:0;border-right:1px solid var(--line);padding:8px 0 6px;cursor:pointer;font-family:var(--mono);font-size:12.5px;color:var(--crema-2);display:flex;flex-direction:column;align-items:center;gap:5px}
+  .seg button:last-child{border-right:0}
+  .seg button i{display:block;border:1.5px solid currentColor;border-radius:1px}
+  .seg button[aria-pressed="true"]{background:var(--copper);color:var(--ground)}
+  .seg button:not([aria-pressed="true"]):hover{color:var(--copper)}
+  .hint{font-size:13.5px;color:var(--muted);margin:8px 0 0}
+
+  .btn{font-family:var(--mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;padding:11px 14px;border:1px solid var(--copper);color:var(--ground);background:var(--copper);border-radius:2px;cursor:pointer;text-align:center;transition:background .15s}
+  .btn:hover{background:#e8975a}
+  .btn.ghost{background:transparent;color:var(--crema);border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--copper);color:var(--copper)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btns{display:flex;flex-direction:column;gap:8px}
+
+  .photos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+  .photos li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border:1px solid var(--line-soft);border-radius:2px;cursor:pointer;background:var(--ground)}
+  .photos li[aria-current="true"]{border-color:var(--copper)}
+  .photos img{width:44px;height:44px;object-fit:cover;display:block;border-radius:1px}
+  .photos .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .photos .meta{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .photos .acts{display:flex;gap:2px}
+  .ico{background:none;border:1px solid transparent;color:var(--crema-2);width:26px;height:26px;border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:13px;line-height:1;padding:0}
+  .ico:hover{border-color:var(--line);color:var(--copper)}
+  .ico:disabled{opacity:.3;cursor:default}
+
+  .row{display:flex;align-items:center;gap:10px}
+  .step{display:inline-flex;border:1px solid var(--line);border-radius:2px}
+  .step button{background:none;border:0;width:34px;height:34px;cursor:pointer;color:var(--crema-2);font-family:var(--mono)}
+  .step button:hover{color:var(--copper)}
+  .step output{min-width:34px;text-align:center;font-family:var(--mono);font-size:14px;align-self:center}
+  input[type=range]{width:100%;accent-color:var(--copper)}
+  input[type=color]{width:34px;height:34px;border:1px solid var(--line);background:none;padding:2px;border-radius:2px;cursor:pointer}
+  .chk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--crema-2);cursor:pointer}
+  .chk input{accent-color:var(--copper)}
+
+  /* ---------- scène ---------- */
+  main{display:flex;flex-direction:column;min-width:0;min-height:0}
+  .stage{flex:1;position:relative;min-height:340px;touch-action:none;cursor:grab;background:
+    repeating-conic-gradient(var(--ground) 0 25%, #1e140e 0 50%) 0 0/24px 24px}
+  .stage.drag{cursor:grabbing}
+  .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .drop{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;cursor:pointer}
+  .drop h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,4.4vw,52px);letter-spacing:-.035em;line-height:1;margin:0;text-wrap:balance}
+  .drop p{color:var(--crema-2);margin:0;max-width:34em}
+  .drop .frame{width:150px;height:110px;border:1.5px dashed var(--copper);border-radius:3px;display:grid;grid-template-columns:1fr 1fr;opacity:.8}
+  .drop .frame span+span{border-left:1.5px dashed var(--copper)}
+  .stage.over .drop .frame{border-style:solid;opacity:1}
+  .stage.has .drop{display:none}
+  .stage:not(.has){cursor:pointer}
+  .help{position:absolute;left:12px;bottom:10px;font-family:var(--mono);font-size:11px;color:var(--muted);pointer-events:none;letter-spacing:.03em}
+  .stage:not(.has) .help{display:none}
+
+  .strip{border-top:1px solid var(--line-soft);padding:14px clamp(16px,3vw,24px) 18px;background:var(--ground-2)}
+  .strip-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+  .strip-head .warn{font-family:var(--mono);font-size:11px;color:var(--copper)}
+  .slides{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .slides figure{margin:0;flex:none;position:relative;cursor:pointer}
+  .slides canvas{display:block;height:96px;width:auto;border:1px solid var(--line);border-radius:1px}
+  .slides figure.cur canvas{border-color:var(--copper)}
+  .slides figcaption{position:absolute;top:4px;left:4px;font-family:var(--mono);font-size:10px;background:rgba(26,17,12,.8);padding:1px 5px;border-radius:1px}
+  .empty{font-size:14px;color:var(--muted)}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--crema);color:var(--ground);font-family:var(--mono);font-size:12.5px;padding:10px 16px;border-radius:2px;opacity:0;transition:.25s;pointer-events:none;z-index:10}
+  .toast.on{opacity:1;transform:translateX(-50%)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <a class="brand" href="/" aria-label="Retour à mustacc.io">
+      <span>mustacc<span class="tld">.io</span></span><small>Carousel</small>
+    </a>
+    <span class="privacy">Tes photos ne quittent pas ton navigateur.</span>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <div>
+      <span class="lbl" id="l-fmt">Format des slides</span>
+      <div class="seg" id="fmt" role="group" aria-labelledby="l-fmt">
+        <button type="button" data-w="1080" data-h="1350" aria-pressed="true"><i style="width:12px;height:15px"></i>4:5</button>
+        <button type="button" data-w="1080" data-h="1440" aria-pressed="false"><i style="width:12px;height:16px"></i>3:4</button>
+        <button type="button" data-w="1080" data-h="1080" aria-pressed="false"><i style="width:14px;height:14px"></i>1:1</button>
+        <button type="button" data-w="1080" data-h="566" aria-pressed="false"><i style="width:17px;height:9px"></i>1.91</button>
+      </div>
+      <p class="hint" id="fmt-hint">1080 × 1350 px. Le format qui prend le plus de place dans le fil.</p>
+    </div>
+
+    <div>
+      <span class="lbl">Photos</span>
+      <ul class="photos" id="list"></ul>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn ghost" type="button" id="add">+ Ajouter des photos</button>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple hidden>
+    </div>
+
+    <div id="ctrl" hidden>
+      <span class="lbl">Photo sélectionnée</span>
+      <div class="row" style="justify-content:space-between">
+        <span style="font-size:14px;color:var(--crema-2)">Slides couvertes</span>
+        <span class="step"><button type="button" id="sp-" aria-label="Une slide de moins">−</button><output id="span">1</output><button type="button" id="sp+" aria-label="Une slide de plus">+</button></span>
+      </div>
+      <p class="hint" id="span-hint"></p>
+      <label class="lbl" for="zoom" style="margin-top:16px">Zoom</label>
+      <input type="range" id="zoom" min="0.3" max="4" step="0.01" value="1">
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <label class="chk"><input type="checkbox" id="grid" checked> Tiers</label>
+        <span class="row" style="gap:8px"><span style="font-size:14px;color:var(--crema-2)">Fond</span><input type="color" id="bg" value="#ffffff" aria-label="Couleur de fond"></span>
+      </div>
+      <div class="row" style="margin-top:12px;gap:8px">
+        <button class="btn ghost" type="button" id="fit" style="flex:1">Remplir</button>
+        <button class="btn ghost" type="button" id="contain" style="flex:1">Tout voir</button>
+      </div>
+    </div>
+
+    <div class="btns" style="margin-top:auto">
+      <button class="btn" type="button" id="zip" disabled>Télécharger le .zip</button>
+      <button class="btn ghost" type="button" id="share" hidden disabled>Partager vers Instagram</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="stage" id="stage" tabindex="0" aria-label="Zone de recadrage. Glisse pour déplacer, molette ou pincement pour zoomer, flèches pour ajuster.">
+      <canvas id="cv"></canvas>
+      <div class="drop" id="drop">
+        <div class="frame" aria-hidden="true"><span></span><span></span></div>
+        <h1>Dépose tes photos ici</h1>
+        <p>Ou clique pour les choisir, ou colle-les (Ctrl+V). Une photo large peut s'étaler sur plusieurs slides pour un panorama qui défile sans couture.</p>
+      </div>
+      <span class="help">Glisser pour cadrer · molette / pincer pour zoomer · double-clic pour recentrer</span>
+    </div>
+    <div class="strip">
+      <div class="strip-head">
+        <span class="lbl" style="margin:0" id="count">Aperçu du carousel</span>
+        <span class="warn" id="warn"></span>
+      </div>
+      <div class="slides" id="slides"><span class="empty">Les slides apparaîtront ici, dans l'ordre d'Instagram.</span></div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const MAX_SLIDES=20;
+const FMT_HINTS={
+  '1080x1350':'1080 × 1350 px. Le format qui prend le plus de place dans le fil.',
+  '1080x1440':'1080 × 1440 px. Le ratio de la grille du profil depuis 2025.',
+  '1080x1080':'1080 × 1080 px. Le carré classique.',
+  '1080x566':'1080 × 566 px. Paysage, petit dans le fil.'
+};
+
+const S={W:1080,H:1350,photos:[],cur:-1,grid:true};
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage');
+
+/* ---------- géométrie ----------
+   Chaque photo a un cadre de (span*W) × H pixels de sortie.
+   p.cx/p.cy : centre du cadre dans l'image (px image).
+   p.zoom : 1 = l'image couvre juste le cadre. */
+const frameW=p=>p.span*S.W;
+const cover=p=>Math.max(frameW(p)/p.img.naturalWidth,S.H/p.img.naturalHeight);
+const scale=p=>cover(p)*p.zoom;
+function clamp(p){
+  const s=scale(p),iw=p.img.naturalWidth,ih=p.img.naturalHeight;
+  const hw=frameW(p)/s/2,hh=S.H/s/2;
+  // si l'image déborde du cadre, on interdit les bords vides ; sinon elle reste dedans
+  p.cx = hw<=iw/2 ? Math.min(iw-hw,Math.max(hw,p.cx)) : Math.min(hw,Math.max(iw-hw,p.cx));
+  p.cy = hh<=ih/2 ? Math.min(ih-hh,Math.max(hh,p.cy)) : Math.min(hh,Math.max(ih-hh,p.cy));
+}
+function suggestSpan(img){
+  const r=img.naturalWidth/img.naturalHeight, slideR=S.W/S.H;
+  return Math.max(1,Math.min(10,Math.round(r/slideR)));
+}
+/* Dessine le cadre complet d'une photo dans ctx, en coordonnées de sortie, à l'échelle k, origine (ox,oy). */
+function drawFrame(c,p,k,ox,oy){
+  const s=scale(p)*k;
+  c.fillStyle=p.bg; c.fillRect(ox,oy,frameW(p)*k,S.H*k);
+  const x=ox+frameW(p)*k/2-p.cx*s, y=oy+S.H*k/2-p.cy*s;
+  c.drawImage(p.img,x,y,p.img.naturalWidth*s,p.img.naturalHeight*s);
+}
+function renderSlide(p,i,outW,outH){
+  const c=document.createElement('canvas'); c.width=outW; c.height=outH;
+  const g=c.getContext('2d'); g.imageSmoothingQuality='high';
+  const k=outW/S.W;
+  g.save(); g.beginPath(); g.rect(0,0,outW,outH); g.clip();
+  drawFrame(g,p,k,-i*outW,0); g.restore();
+  return c;
+}
+
+/* ---------- vue ---------- */
+let view={k:1,ox:0,oy:0};
+function draw(){
+  const r=stage.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  cv.width=Math.round(r.width*dpr); cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,r.width,r.height);
+  const p=S.photos[S.cur]; if(!p) return;
+  const pad=Math.min(48,r.width*.08), fw=frameW(p), fh=S.H;
+  const k=Math.min((r.width-pad*2)/fw,(r.height-pad*2)/fh);
+  const ox=(r.width-fw*k)/2, oy=(r.height-fh*k)/2;
+  view={k,ox,oy};
+  ctx.imageSmoothingQuality='high';
+  // image entière en fantôme pour voir ce qui est coupé
+  const s=scale(p)*k, ix=ox+fw*k/2-p.cx*s, iy=oy+fh*k/2-p.cy*s;
+  ctx.globalAlpha=.28; ctx.drawImage(p.img,ix,iy,p.img.naturalWidth*s,p.img.naturalHeight*s); ctx.globalAlpha=1;
+  // cadre net
+  ctx.save(); ctx.beginPath(); ctx.rect(ox,oy,fw*k,fh*k); ctx.clip();
+  drawFrame(ctx,p,k,ox,oy);
+  const sw=S.W*k;
+  if(S.grid){
+    ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=1; ctx.beginPath();
+    for(let i=0;i<p.span;i++) for(const t of [1/3,2/3]){ const x=Math.round(ox+i*sw+sw*t)+.5; ctx.moveTo(x,oy); ctx.lineTo(x,oy+fh*k); }
+    for(const t of [1/3,2/3]){ const y=Math.round(oy+fh*k*t)+.5; ctx.moveTo(ox,y); ctx.lineTo(ox+fw*k,y); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  // séparations de slides
+  ctx.setLineDash([6,5]); ctx.strokeStyle='#d9863b'; ctx.lineWidth=1.5; ctx.beginPath();
+  for(let i=1;i<p.span;i++){ const x=Math.round(ox+i*sw)+.5; ctx.moveTo(x,oy-10); ctx.lineTo(x,oy+fh*k+10); }
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.strokeStyle='#d9863b'; ctx.lineWidth=1.5; ctx.strokeRect(ox-.75,oy-.75,fw*k+1.5,fh*k+1.5);
+  // numéros
+  const first=S.photos.slice(0,S.cur).reduce((a,q)=>a+q.span,0);
+  ctx.font='500 11px "JetBrains Mono",monospace'; ctx.textBaseline='top';
+  for(let i=0;i<p.span;i++){
+    const t=String(first+i+1); const x=ox+i*sw+8, y=oy+8, w=ctx.measureText(t).width+10;
+    ctx.fillStyle='rgba(26,17,12,.75)'; ctx.fillRect(x,y,w,17); ctx.fillStyle='#f0e2c4'; ctx.fillText(t,x+5,y+3);
+  }
+}
+let raf=0; const redraw=()=>{ if(!raf) raf=requestAnimationFrame(()=>{raf=0;draw();}); };
+let thumbsT=0; const refreshThumbs=()=>{ clearTimeout(thumbsT); thumbsT=setTimeout(renderStrip,120); };
+function changed(){ redraw(); refreshThumbs(); }
+
+/* ---------- liste & contrôles ---------- */
+function totalSlides(){ return S.photos.reduce((a,p)=>a+p.span,0); }
+function renderList(){
+  const ul=$('list'); ul.innerHTML='';
+  S.photos.forEach((p,i)=>{
+    const li=document.createElement('li'); li.setAttribute('aria-current',i===S.cur);
+    li.innerHTML=`<img alt=""><div style="min-width:0"><div class="nm"></div><div class="meta">${p.span} slide${p.span>1?'s':''} · ${p.img.naturalWidth}×${p.img.naturalHeight}</div></div>
+      <div class="acts"><button class="ico" data-a="up" aria-label="Monter" ${i===0?'disabled':''}>↑</button><button class="ico" data-a="down" aria-label="Descendre" ${i===S.photos.length-1?'disabled':''}>↓</button><button class="ico" data-a="del" aria-label="Retirer">×</button></div>`;
+    li.querySelector('img').src=p.url; li.querySelector('.nm').textContent=p.name;
+    li.addEventListener('click',e=>{
+      const a=e.target.closest('button')?.dataset.a;
+      if(a==='up'){ [S.photos[i-1],S.photos[i]]=[S.photos[i],S.photos[i-1]]; if(S.cur===i) S.cur--; else if(S.cur===i-1) S.cur++; }
+      else if(a==='down'){ [S.photos[i+1],S.photos[i]]=[S.photos[i],S.photos[i+1]]; if(S.cur===i) S.cur++; else if(S.cur===i+1) S.cur--; }
+      else if(a==='del'){ URL.revokeObjectURL(p.url); S.photos.splice(i,1); if(S.cur>=S.photos.length) S.cur=S.photos.length-1; else if(S.cur>i) S.cur--; }
+      else S.cur=i;
+      sync();
+    });
+    ul.appendChild(li);
+  });
+}
+function sync(){
+  const p=S.photos[S.cur];
+  stage.classList.toggle('has',!!p);
+  $('ctrl').hidden=!p;
+  $('zip').disabled=!S.photos.length;
+  $('share').disabled=!S.photos.length;
+  if(p){
+    $('span').value=p.span; $('span').textContent=p.span;
+    $('zoom').value=p.zoom; $('bg').value=p.bg;
+    const sug=suggestSpan(p.img);
+    $('span-hint').textContent = p.span>1 ? `Panorama découpé en ${p.span} slides qui se suivent sans couture.` : (sug>1 ? `Photo large : essaie ${sug} slides pour un panorama.` : 'Une photo, une slide.');
+  }
+  renderList(); changed();
+}
+
+/* ---------- vignettes ---------- */
+function renderStrip(){
+  const box=$('slides'); box.innerHTML='';
+  const n=totalSlides();
+  $('count').textContent = n ? `Aperçu du carousel · ${n} slide${n>1?'s':''}` : 'Aperçu du carousel';
+  $('warn').textContent = n>MAX_SLIDES ? `Instagram accepte ${MAX_SLIDES} slides au maximum.` : '';
+  if(!n){ box.innerHTML='<span class="empty">Les slides apparaîtront ici, dans l\'ordre d\'Instagram.</span>'; return; }
+  let k=0; const th=192, tw=Math.round(th*S.W/S.H);
+  S.photos.forEach((p,pi)=>{ for(let i=0;i<p.span;i++){
+    const f=document.createElement('figure'); if(pi===S.cur) f.className='cur';
+    f.appendChild(renderSlide(p,i,tw,th));
+    const cap=document.createElement('figcaption'); cap.textContent=++k; f.appendChild(cap);
+    f.addEventListener('click',()=>{S.cur=pi;sync();});
+    box.appendChild(f);
+  }});
+}
+
+/* ---------- import ---------- */
+function addFiles(files){
+  const imgs=[...files].filter(f=>f.type.startsWith('image/'));
+  if(!imgs.length) return;
+  let pending=imgs.length;
+  imgs.forEach(f=>{
+    const url=URL.createObjectURL(f), img=new Image();
+    img.onload=()=>{
+      const p={img,url,name:f.name||'photo',zoom:1,bg:'#ffffff',cx:img.naturalWidth/2,cy:img.naturalHeight/2,span:1};
+      p.span=suggestSpan(img); clamp(p);
+      S.photos.push(p); S.cur=S.photos.length-1;
+      if(--pending===0) sync();
+    };
+    img.onerror=()=>{ URL.revokeObjectURL(url); toast(`Impossible de lire ${f.name}`); if(--pending===0) sync(); };
+    img.src=url;
+  });
+}
+$('add').onclick=()=>$('file').click();
+$('file').onchange=e=>{ addFiles(e.target.files); e.target.value=''; };
+stage.addEventListener('click',()=>{ if(!S.photos.length) $('file').click(); });
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();stage.classList.add('over');}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();stage.classList.remove('over');}));
+document.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+document.addEventListener('paste',e=>{ const fs=[...(e.clipboardData?.items||[])].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean); if(fs.length) addFiles(fs); });
+
+/* ---------- format ---------- */
+$('fmt').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  [...$('fmt').children].forEach(x=>x.setAttribute('aria-pressed',x===b));
+  S.W=+b.dataset.w; S.H=+b.dataset.h;
+  $('fmt-hint').textContent=FMT_HINTS[`${S.W}x${S.H}`];
+  S.photos.forEach(clamp); sync();
+});
+
+/* ---------- contrôles photo ---------- */
+const P=()=>S.photos[S.cur];
+function setSpan(n){ const p=P(); if(!p) return; p.span=Math.max(1,Math.min(10,n)); clamp(p); sync(); }
+$('sp-').onclick=()=>setSpan(P().span-1);
+$('sp+').onclick=()=>setSpan(P().span+1);
+$('zoom').oninput=e=>{ const p=P(); p.zoom=+e.target.value; clamp(p); changed(); };
+$('bg').oninput=e=>{ P().bg=e.target.value; changed(); };
+$('grid').onchange=e=>{ S.grid=e.target.checked; redraw(); };
+$('fit').onclick=()=>{ const p=P(); p.zoom=1; p.cx=p.img.naturalWidth/2; p.cy=p.img.naturalHeight/2; clamp(p); sync(); };
+$('contain').onclick=()=>{ const p=P(); const iw=p.img.naturalWidth,ih=p.img.naturalHeight; p.zoom=Math.min(frameW(p)/iw,S.H/ih)/cover(p); p.cx=iw/2; p.cy=ih/2; clamp(p); sync(); };
+
+function zoomAt(p,f,sx,sy){
+  // garde le point (sx,sy) de l'écran fixe pendant le zoom
+  const s0=scale(p)*view.k;
+  const fx=view.ox+frameW(p)*view.k/2, fy=view.oy+S.H*view.k/2;
+  const ix=p.cx+(sx-fx)/s0, iy=p.cy+(sy-fy)/s0;
+  p.zoom=Math.max(.3,Math.min(4,p.zoom*f));
+  const s1=scale(p)*view.k;
+  p.cx=ix-(sx-fx)/s1; p.cy=iy-(sy-fy)/s1; clamp(p);
+  $('zoom').value=p.zoom; changed();
+}
+
+/* ---------- pointeurs ---------- */
+const ptrs=new Map(); let pinch=0;
+stage.addEventListener('pointerdown',e=>{ if(!P()) return; stage.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); stage.classList.add('drag'); });
+stage.addEventListener('pointermove',e=>{
+  const p=P(); if(!p||!ptrs.has(e.pointerId)) return;
+  const prev=ptrs.get(e.pointerId); const cur={x:e.clientX,y:e.clientY};
+  ptrs.set(e.pointerId,cur);
+  if(ptrs.size===1){
+    const s=scale(p)*view.k; p.cx-=(cur.x-prev.x)/s; p.cy-=(cur.y-prev.y)/s; clamp(p); changed();
+  } else if(ptrs.size===2){
+    const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(pinch){ const r=stage.getBoundingClientRect(); zoomAt(p,d/pinch,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top); }
+    pinch=d;
+  }
+});
+const up=e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=0; if(!ptrs.size) stage.classList.remove('drag'); };
+stage.addEventListener('pointerup',up); stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{ const p=P(); if(!p) return; e.preventDefault(); const r=stage.getBoundingClientRect(); zoomAt(p,Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top); },{passive:false});
+stage.addEventListener('dblclick',()=>{ const p=P(); if(!p) return; p.cx=p.img.naturalWidth/2; p.cy=p.img.naturalHeight/2; clamp(p); changed(); });
+stage.addEventListener('keydown',e=>{
+  const p=P(); if(!p) return; const step=(e.shiftKey?40:8)/(scale(p)*view.k);
+  const m={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
+  if(m){ e.preventDefault(); p.cx+=m[0]; p.cy+=m[1]; clamp(p); changed(); }
+  else if(e.key==='+'||e.key==='='){ const r=stage.getBoundingClientRect(); zoomAt(p,1.08,r.width/2,r.height/2); }
+  else if(e.key==='-'){ const r=stage.getBoundingClientRect(); zoomAt(p,1/1.08,r.width/2,r.height/2); }
+});
+new ResizeObserver(redraw).observe(stage);
+
+/* ---------- export ---------- */
+async function exportFiles(){
+  const out=[]; let k=0;
+  for(const p of S.photos) for(let i=0;i<p.span;i++){
+    const c=renderSlide(p,i,S.W,S.H);
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+    out.push(new File([blob],`carousel-${String(++k).padStart(2,'0')}.jpg`,{type:'image/jpeg'}));
+  }
+  return out;
+}
+/* zip minimal, sans compression (les JPEG sont déjà compressés) */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function zip(files){
+  const parts=[],central=[]; let off=0;
+  const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
+  for(const f of files){
+    const data=new Uint8Array(await f.arrayBuffer()), name=new TextEncoder().encode(f.name), crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(10,time,true); h.setUint16(12,date,true);
+    h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
+    parts.push(h,name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(12,time,true); c.setUint16(14,date,true);
+    c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
+    central.push(c,name);
+    off+=30+name.length+data.length;
+  }
+  const size=central.reduce((a,x)=>a+x.byteLength,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,size,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e],{type:'application/zip'});
+}
+function busy(b,on,label){ b.disabled=on; if(on){ b.dataset.l=b.textContent; b.textContent=label; } else if(b.dataset.l) b.textContent=b.dataset.l; }
+$('zip').onclick=async()=>{
+  const b=$('zip'); busy(b,true,'Préparation…');
+  try{
+    const files=await exportFiles(); const blob=await zip(files);
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`carousel-${S.W}x${S.H}.zip`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    toast(`${files.length} slide${files.length>1?'s':''} exportée${files.length>1?'s':''}`);
+  }catch(err){ console.error(err); toast('Export raté, désolé.'); }
+  finally{ busy(b,false); }
+};
+// partage natif (mobile) : envoie les JPEG directement à Instagram ou à la galerie
+if(navigator.canShare && navigator.canShare({files:[new File([''],'t.jpg',{type:'image/jpeg'})]})){
+  $('share').hidden=false;
+  $('share').onclick=async()=>{
+    const b=$('share'); busy(b,true,'Préparation…');
+    try{ const files=await exportFiles(); busy(b,false); await navigator.share({files}); }
+    catch(err){ if(err.name!=='AbortError') toast('Partage impossible ici, utilise le .zip.'); }
+    finally{ busy(b,false); }
+  };
+}
+
+let toastT=0;
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2400); }
+
+sync();
+})();
+</script>
+</body>
+</html>
