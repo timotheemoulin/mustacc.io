@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Cocorico · le memory des sons</title>
+<meta name="description" content="Un memory pour les tout-petits : une carte fait le son, l'autre montre l'image.">
+<meta name="theme-color" content="#ffcf33">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cocorico">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  @font-face{font-family:Grandstander;src:url(grandstander-800.woff2) format("woff2");font-weight:800;font-display:swap}
+  :root{--ink:#33204f;--jaune:#ffcf33;--fond:var(--jaune);
+    --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overscroll-behavior:none}
+  body{background:var(--fond);color:var(--ink);font-family:Grandstander,"Comic Sans MS",system-ui,sans-serif;font-weight:800;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;transition:background .4s}
+  button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+  button:focus-visible{outline:5px solid var(--ink);outline-offset:4px}
+  img{display:block;pointer-events:none;-webkit-user-drag:none}
+  [hidden]{display:none!important}
+
+  /* ---------- accueil ---------- */
+  #accueil{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3vmin,28px);max-width:1080px;margin:auto;
+    padding:calc(18px + var(--st)) calc(18px + var(--sr)) calc(18px + var(--sb)) calc(18px + var(--sl))}
+  h1{margin:0;font-size:clamp(44px,11vmin,92px);line-height:1;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:.15em}
+  h1 span{padding-top:.14em}
+  h1 button{width:1.25em;height:1.25em;flex:none}
+  h1 img{width:100%;height:100%}
+  .themes{display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(10px,2vmin,18px)}
+  .theme{grid-column:span 2;background:var(--c);color:#fff;border-radius:30px;padding:clamp(12px,2.4vmin,22px) 8px clamp(8px,1.6vmin,14px);box-shadow:0 7px 0 var(--o);
+    display:flex;flex-direction:column;align-items:center;gap:8px;font-size:clamp(17px,3.2vmin,27px);line-height:1.1;transition:transform .12s,box-shadow .12s}
+  .theme:nth-child(n+4){grid-column:span 3}
+  .theme:active{transform:translateY(6px);box-shadow:0 1px 0 var(--o)}
+  .theme div{display:flex;justify-content:center;width:100%}
+  .theme img{width:clamp(48px,12vmin,104px);height:clamp(48px,12vmin,104px);min-width:0;max-width:34%;object-fit:contain;margin:0 -1%}
+  .theme img:nth-child(2){transform:translateY(-8%) scale(1.1);z-index:1}
+  .theme span{padding-top:.2em}
+  .reglages{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 28px;font-size:17px}
+  .reglages fieldset{border:0;margin:0;padding:0;display:flex;align-items:center;gap:10px}
+  .reglages legend{float:left;padding:.2em 0 0}
+  .choix{display:flex;background:#fff;border-radius:16px;padding:4px}
+  .choix button{min-width:44px;height:44px;padding:.2em 13px 0;border-radius:12px;white-space:nowrap}
+  .choix button[aria-pressed=true]{background:var(--ink);color:#fff}
+  #alerte{text-align:center;margin:0;font-size:18px}
+  @media (max-width:560px){
+    .theme,.theme:nth-child(n+4){grid-column:span 3}
+    .theme:last-child{grid-column:span 6}
+  }
+
+  /* ---------- plateau ---------- */
+  #jeu{position:fixed;inset:0;overflow:hidden}
+  #jeu::after{content:"";position:absolute;z-index:-1;left:-20%;right:-20%;bottom:-55vh;height:85vh;border-radius:50%;background:var(--colline)}
+  #plateau{position:absolute;display:grid;place-content:center;
+    inset:calc(10px + var(--st)) calc(10px + var(--sr)) calc(10px + var(--sb)) calc(10px + var(--sl))}
+  .rond{position:absolute;z-index:3;width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+  .rond svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+  #retour{left:calc(12px + var(--sl));top:calc(12px + var(--st))}
+  #encore{width:clamp(96px,24vmin,150px);height:clamp(96px,24vmin,150px);left:50%;bottom:calc(5vh + var(--sb));margin-left:calc(clamp(96px,24vmin,150px)/-2);background:var(--jaune);box-shadow:0 8px 0 #c98f00;animation:appel 1.6s 1s infinite}
+  #encore:active{transform:translateY(6px);box-shadow:0 2px 0 #c98f00}
+
+  .carte{width:var(--t);height:var(--t);perspective:calc(var(--t)*5);animation:pose .45s backwards cubic-bezier(.3,1.5,.6,1);animation-delay:calc(var(--i)*55ms)}
+  .corps{display:block;position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.4,1.3,.6,1)}
+  .carte:active .corps{scale:.95}
+  .dos,.face{position:absolute;inset:0;border-radius:calc(var(--t)*.16);display:grid;place-items:center;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 calc(var(--t)*.04) 0 rgba(0,0,0,.22)}
+  .dos{border:calc(var(--t)*.045) solid #fff}
+  .son .dos{background:#4b2f86}
+  .image .dos{background:#8ad4ff}
+  .dos img{width:58%;height:58%}
+  .face{background:#fff;transform:rotateY(180deg)}
+  .face img{width:78%;height:78%}
+  .son .dessin{position:absolute;scale:0;transition:scale .4s cubic-bezier(.3,1.7,.5,1)}
+  .son .face{background:#fff3c4}
+  .haut-parleur{width:50%!important;height:50%!important;transition:opacity .2s;z-index:1}
+  .onde{position:absolute;width:50%;height:50%;border-radius:50%;border:calc(var(--t)*.035) solid #ff9d1f;opacity:0}
+  .joue .onde{animation:onde 1.2s infinite linear}
+  .joue .onde+.onde{animation-delay:.6s}
+  .ouverte .corps{transform:rotateY(180deg)}
+  .trouvee .face{background:#fff;box-shadow:0 0 0 calc(var(--t)*.045) var(--jaune),0 calc(var(--t)*.08) 0 rgba(0,0,0,.22)}
+  .trouvee .dessin{scale:1}
+  .trouvee .haut-parleur,.trouvee .onde{display:none}
+  .trouvee.joue .dessin{animation:danse .5s infinite}
+  .rate{animation:non .4s}
+  .indice{animation:indice .8s}
+
+  .confetti{position:absolute;z-index:2;top:-30px;width:14px;height:22px;border-radius:4px;pointer-events:none;animation:tombe var(--d) var(--a) linear both}
+
+  @keyframes pose{from{scale:0;rotate:-14deg}}
+  @keyframes onde{from{transform:scale(.7);opacity:.9}to{transform:scale(1.75);opacity:0}}
+  @keyframes danse{0%,100%{rotate:-7deg;translate:0 0}25%{translate:0 -6%}50%{rotate:7deg;translate:0 0}75%{translate:0 -6%}}
+  @keyframes non{25%{translate:-4% 0}50%{translate:4% 0}75%{translate:-3% 0}}
+  @keyframes indice{25%{rotate:-6deg}50%{rotate:6deg;scale:1.06}75%{rotate:-4deg}}
+  @keyframes appel{0%,40%,100%{scale:1}20%{scale:1.1}}
+  @keyframes tombe{to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    .joue .onde{opacity:.9;transform:scale(1.4)}
+    .confetti{display:none}
+  }
+  .sr{position:absolute;top:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+
+<main id="accueil">
+  <h1><button type="button" id="coq" aria-label="Écouter le coq"><img src="images/coq.svg" alt=""></button><span>Cocorico</span></h1>
+  <div class="themes" id="themes"></div>
+  <p id="alerte" role="alert" hidden></p>
+  <div class="reglages">
+    <fieldset><legend>Paires</legend><div class="choix" id="paires"></div></fieldset>
+    <fieldset><legend>Images</legend><div class="choix" id="images"></div></fieldset>
+  </div>
+</main>
+
+<section id="jeu" aria-label="Plateau de jeu" hidden>
+  <div id="plateau"></div>
+  <button type="button" class="rond" id="retour" aria-label="Retour au choix du thème"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button type="button" class="rond" id="encore" aria-label="Rejouer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5M19.8 3.2v4.6h-4.6"/></svg></button>
+</section>
+<p class="sr" id="annonce" aria-live="polite"></p>
+
+<script>
+(()=>{
+'use strict';
+/* id du fichier (images/id.svg, sons/id.mp3) : nom lu par les lecteurs d'écran */
+const THEMES={
+  animaux:{nom:'Animaux',c:'#23964f',o:'#14693a',fond:'#58c26c',colline:'#3aa556',vedettes:['vache','chien','grenouille'],
+    cartes:{chien:'le chien',chat:'le chat',vache:'la vache',cochon:'le cochon',mouton:'le mouton',coq:'le coq',grenouille:'la grenouille',oiseau:"l'oiseau"}},
+  vehicules:{nom:'Véhicules',c:'#1f74d1',o:'#134e92',fond:'#5db4f2',colline:'#4a5a78',vedettes:['avion','pompiers','train'],
+    cartes:{train:'le train',avion:"l'avion",helicoptere:"l'hélicoptère",voiture:'la voiture',pompiers:'le camion de pompiers',moto:'la moto',velo:'le vélo',bateau:'le bateau'}},
+  instruments:{nom:'Instruments',c:'#d23380',o:'#931f57',fond:'#ee6ba6',colline:'#c93d80',vedettes:['trompette','tambour','violon'],
+    cartes:{piano:'le piano',guitare:'la guitare',trompette:'la trompette',violon:'le violon',tambour:'le tambour',accordeon:"l'accordéon",flute:'la flûte',saxophone:'le saxophone'}},
+  maison:{nom:'À la maison',c:'#d9481c',o:'#97300f',fond:'#ff8f56',colline:'#e0602f',vedettes:['reveil','atchoum','toilettes'],
+    cartes:{bebe:'le bébé qui pleure',reveil:'le réveil',toilettes:'les toilettes',atchoum:'atchoum',porte:'toc toc à la porte',ronflement:'celui qui ronfle',orage:"l'orage",cloche:'la cloche'}},
+  tout:{nom:'Tout mélangé',c:'#6a45c9',o:'#472b91',fond:'#9d7bef',colline:'#7a55d6',vedettes:['coq','helicoptere','guitare'],cartes:{}}
+};
+for(const t of Object.values(THEMES)) if(t!==THEMES.tout) Object.assign(THEMES.tout.cartes,t.cartes);
+
+const $=id=>document.getElementById(id);
+const melange=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const dire=t=>{$('annonce').textContent=t;};
+
+/* ---------- réglages ---------- */
+const reglages={paires:3,images:'cachees'};
+try{
+  const r=JSON.parse(localStorage.getItem('cocorico'))||{};
+  if([2,3,4,6].includes(r.paires)) reglages.paires=r.paires;
+  if(['cachees','visibles'].includes(r.images)) reglages.images=r.images;
+}catch(e){}
+function choix(cle,options){
+  for(const [v,texte] of options){
+    const b=document.createElement('button');b.type='button';b.textContent=texte;
+    b.setAttribute('aria-pressed',reglages[cle]===v);
+    b.onclick=()=>{
+      reglages[cle]=v;
+      for(const x of $(cle).children) x.setAttribute('aria-pressed',x===b);
+      try{localStorage.setItem('cocorico',JSON.stringify(reglages));}catch(e){}
+    };
+    $(cle).append(b);
+  }
+}
+choix('paires',[[2,'2'],[3,'3'],[4,'4'],[6,'6']]);
+choix('images',[['cachees','Cachées'],['visibles','Visibles']]);
+
+/* ---------- audio ---------- */
+let ctx=null,source=null;
+const tampons=new Map();
+function reveiller(){            // à appeler dans un geste : iOS bloque l'audio sinon
+  if(!ctx){
+    // sans ça, l'iPhone en mode silencieux coupe Web Audio
+    try{if(navigator.audioSession) navigator.audioSession.type='playback';}catch(e){}
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+  }
+  if(ctx.state!=='running') ctx.resume().catch(()=>{});
+}
+function charger(id){
+  if(!tampons.has(id)){
+    const p=fetch(`sons/${id}.mp3`).then(r=>{if(!r.ok) throw new Error(r.status);return r.arrayBuffer();})
+      .then(b=>new Promise((ok,ko)=>ctx.decodeAudioData(b,ok,ko)));
+    p.catch(()=>tampons.delete(id));
+    tampons.set(id,p);
+  }
+  return tampons.get(id);
+}
+function silence(){
+  if(!source) return;
+  const s=source;source=null;s.fin();
+  try{s.noeud.stop();}catch(e){}
+}
+/* joue un son, anime les cartes données, résout à la fin (ou à l'interruption) */
+function jouer(tampon,cartes=[]){
+  silence();reveiller();
+  return new Promise(ok=>{
+    const noeud=ctx.createBufferSource();noeud.buffer=tampon;noeud.connect(ctx.destination);
+    let garde;
+    const moi={noeud,fin(){clearTimeout(garde);cartes.forEach(c=>c.el.classList.remove('joue'));ok();}};
+    const terminer=()=>{if(source===moi){source=null;moi.fin();}};
+    source=moi;noeud.onended=terminer;
+    garde=setTimeout(terminer,tampon.duration*1000+600); // si l'audio est suspendu, le jeu continue
+    cartes.forEach(c=>c.el.classList.add('joue'));
+    noeud.start();
+  });
+}
+function notes(suite,pas,volume=.16){
+  if(!ctx) return;
+  suite.forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+.02+i*pas;
+    o.type='triangle';o.frequency.value=f;o.connect(g).connect(ctx.destination);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.45);
+    o.start(t);o.stop(t+.5);
+  });
+}
+const bravo=()=>notes([784,1047,1319],.085);
+const victoire=()=>notes([523,659,784,1047,784,1047,1319],.13,.2);
+
+/* ---------- partie ---------- */
+let partie=null;    // {theme, cartes, ouvertes:{son,image}, essai, restantes}
+const attendre=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function lancer(theme){
+  reveiller();
+  $('alerte').hidden=true;
+  const p=partie={theme,cartes:[],ouvertes:{son:null,image:null},essai:0,restantes:0,depuis:Date.now()};
+  const t=THEMES[theme],n=reglages.paires;
+  // on tire quelques cartes de rab au cas où un son ne se charge pas
+  const tirage=melange(Object.keys(t.cartes)).slice(0,n+2);
+  const res=await Promise.allSettled(tirage.map(charger));
+  if(partie!==p) return;
+  const prets=[];
+  res.forEach((r,i)=>{if(r.status==='fulfilled'&&prets.length<n) prets.push({id:tirage[i],tampon:r.value});});
+  if(prets.length<n){
+    accueil();
+    $('alerte').textContent="Les sons n'ont pas pu se charger. Vérifie la connexion et réessaie.";$('alerte').hidden=false;
+    return;
+  }
+  document.documentElement.style.setProperty('--fond',t.fond);
+  document.documentElement.style.setProperty('--colline',t.colline);
+  document.querySelector('meta[name=theme-color]').content=t.fond;
+  $('accueil').hidden=true;$('jeu').hidden=false;$('encore').hidden=true;
+  document.querySelectorAll('.confetti').forEach(c=>c.remove());
+  p.restantes=n;
+  p.cartes=melange(prets.flatMap(x=>['son','image'].map(genre=>({...x,genre,nom:t.cartes[x.id],etat:'cachee'}))));
+  $('plateau').replaceChildren(...p.cartes.map(creer));
+  if(reglages.images==='visibles') p.cartes.forEach(c=>{if(c.genre==='image') montrer(c);});
+  disposer();
+}
+function creer(c,i){
+  const el=c.el=document.createElement('button');
+  el.type='button';el.className='carte '+c.genre;el.style.setProperty('--i',i);
+  const dos=c.genre==='son'?'oreille':'yeux';
+  el.innerHTML=`<span class="corps"><span class="dos"><img src="images/${dos}.svg" alt=""></span><span class="face">`
+    +(c.genre==='son'?'<i class="onde"></i><i class="onde"></i><img class="haut-parleur" src="images/son.svg" alt="">':'')
+    +`<img class="dessin" src="images/${c.id}.svg" alt=""></span></span>`;
+  c.numero=i+1;etiquette(c);
+  el.onclick=()=>toucher(c);
+  return el;
+}
+function etiquette(c){
+  c.el.setAttribute('aria-label',c.etat==='trouvee'?`Trouvé : ${c.nom}`
+    :c.genre==='son'?`Carte son ${c.numero}`
+    :c.etat==='ouverte'||c.visible?`Image : ${c.nom}`:`Carte image ${c.numero}, cachée`);
+}
+function montrer(c){c.visible=true;c.el.classList.add('ouverte');etiquette(c);}
+function ouvrir(c){c.etat='ouverte';c.el.classList.add('ouverte');partie.ouvertes[c.genre]=c;etiquette(c);}
+function fermer(c){
+  if(!c||c.etat!=='ouverte') return;
+  c.etat='cachee';
+  if(!c.visible) c.el.classList.remove('ouverte');
+  if(partie.ouvertes[c.genre]===c) partie.ouvertes[c.genre]=null;
+  etiquette(c);
+}
+function secouer(c,classe){c.el.classList.remove('rate','indice');void c.el.offsetWidth;c.el.style.animationDelay='0s';c.el.classList.add(classe);}
+
+async function toucher(c){
+  const p=partie;if(!p) return;
+  p.depuis=Date.now();reveiller();
+  if(c.etat==='trouvee'){       // une paire trouvée reste un jouet
+    if(!p.ouvertes.son&&!p.ouvertes.image) jouer(c.tampon,p.cartes.filter(x=>x.id===c.id));
+    return;
+  }
+  // images visibles : il faut d'abord un son
+  if(c.visible&&!p.ouvertes.son){p.cartes.forEach(x=>{if(x.genre==='son'&&x.etat==='cachee') secouer(x,'indice');});return;}
+
+  // deux cartes déjà ouvertes et l'enfant en touche une autre : on n'attend pas, on enchaîne
+  if(p.ouvertes.son&&p.ouvertes.image){
+    if(p.ouvertes.son.id===p.ouvertes.image.id) return;
+    if(c===p.ouvertes.son||c===p.ouvertes.image) return;
+    silence();fermer(p.ouvertes.son);fermer(p.ouvertes.image);
+    if(c.visible) return;
+  }
+  const essai=++p.essai;
+  const memeGenre=p.ouvertes[c.genre];
+  if(memeGenre&&memeGenre!==c) fermer(memeGenre);
+  if(c.etat!=='ouverte') ouvrir(c);
+
+  let son=Promise.resolve();
+  if(c.genre==='son') son=jouer(c.tampon,[c]);
+  else dire(c.nom);
+
+  const {son:s,image:im}=p.ouvertes;
+  if(!s||!im) return;
+  if(s.id===im.id){
+    // laisse le temps de voir l'image, ou d'entendre le son
+    await (c.genre==='son'?Promise.race([son,attendre(2200)]):attendre(450));
+    if(partie===p) gagner(p,s,im,c.genre==='image');
+  }else{
+    await Promise.all([son,attendre(c.genre==='son'?700:1500)]);
+    if(partie!==p||p.essai!==essai||p.ouvertes.son!==s||p.ouvertes.image!==im) return;
+    secouer(s,'rate');secouer(im,'rate');
+    await attendre(420);
+    if(partie!==p||p.essai!==essai||p.ouvertes.son!==s||p.ouvertes.image!==im) return;
+    fermer(s);fermer(im);
+  }
+}
+async function gagner(p,s,im,rejouer){
+  for(const c of [s,im]){
+    c.etat='trouvee';c.el.classList.add('trouvee');etiquette(c);
+  }
+  p.ouvertes={son:null,image:null};p.restantes--;
+  dire('Trouvé : '+s.nom);
+  const fini=p.restantes===0;
+  bravo();
+  if(rejouer){
+    silence();
+    await attendre(420);
+    if(partie!==p) return;
+    if(!p.ouvertes.son) await jouer(s.tampon,[s,im]);
+  }else await attendre(900);
+  if(fini&&partie===p) fete(p);
+}
+function fete(p){
+  victoire();dire('Bravo, tout est trouvé !');
+  p.cartes.forEach((c,i)=>setTimeout(()=>{if(partie===p) secouer(c,'indice');},i*90));
+  const couleurs=['#ffcf33','#ff5d5d','#3ec7ff','#fff','#8f5bff','#4fd67a'];
+  for(let i=0;i<60;i++){
+    const e=document.createElement('i');e.className='confetti';
+    e.style.cssText=`left:${Math.random()*100}%;background:${couleurs[i%6]};--d:${2.2+Math.random()*2}s;--a:${Math.random()*.9}s;--x:${(Math.random()*160-80)|0}px;--r:${(Math.random()*1400-700)|0}deg`;
+    e.onanimationend=()=>e.remove();
+    $('jeu').append(e);
+  }
+  $('encore').hidden=false;disposer();
+}
+function accueil(){
+  partie=null;silence();
+  $('jeu').hidden=true;$('accueil').hidden=false;$('plateau').replaceChildren();
+  document.documentElement.style.removeProperty('--fond');
+  document.querySelector('meta[name=theme-color]').content='#ffcf33';
+}
+
+/* cartes carrées, les plus grandes possibles, sans passer sous le bouton retour */
+function disposer(){
+  if(!partie||!partie.cartes.length) return;
+  const z=$('plateau'),n=partie.cartes.length,portrait=innerHeight>innerWidth;
+  const bas=$('encore').hidden?0:$('encore').offsetHeight+innerHeight*.05+10;
+  z.style.padding=portrait?`60px 0 ${bas}px`:`0 60px ${bas}px`;
+  const s=getComputedStyle(z),L=z.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),H=z.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  let mieux={t:0,c:1};
+  for(let c=1;c<=n;c++){
+    if(n%c) continue;
+    const l=n/c,t=Math.min(L/(c+(c-1)*.12),H/(l+(l-1)*.12));
+    if(t>mieux.t) mieux={t,c};
+  }
+  const t=Math.floor(Math.min(mieux.t*.97,260));
+  z.style.setProperty('--t',t+'px');z.style.gap=Math.floor(t*.12)+'px';
+  z.style.gridTemplateColumns=`repeat(${mieux.c},${t}px)`;
+}
+addEventListener('resize',disposer);
+
+// rien ne bouge depuis un moment : les oreilles font signe
+setInterval(()=>{
+  const p=partie;
+  if(!p||!p.restantes||source||document.hidden||Date.now()-p.depuis<9000) return;
+  p.depuis=Date.now();
+  const cible=p.ouvertes.son?'image':'son';
+  p.cartes.forEach(c=>{if(c.genre===cible&&c.etat==='cachee') secouer(c,'indice');});
+},1000);
+
+/* ---------- navigation ---------- */
+for(const [id,t] of Object.entries(THEMES)){
+  const b=document.createElement('button');b.type='button';b.className='theme';b.style.cssText=`--c:${t.c};--o:${t.o}`;
+  b.innerHTML=`<div>${t.vedettes.map(v=>`<img src="images/${v}.svg" alt="">`).join('')}</div><span>${t.nom}</span>`;
+  b.onclick=()=>{if(partie) return;history.pushState({jeu:1},'');lancer(id);};
+  $('themes').append(b);
+}
+$('coq').onclick=()=>{reveiller();charger('coq').then(t=>{if(!partie) jouer(t);}).catch(()=>{});};
+$('retour').onclick=()=>{if(history.state&&history.state.jeu) history.back();else accueil();};
+$('encore').onclick=()=>{if(partie) lancer(partie.theme);};
+addEventListener('popstate',()=>{if(partie) accueil();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) silence();});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>

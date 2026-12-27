@@ -1,0 +1,17 @@
+{
+  "id": "/cocorico/",
+  "name": "Cocorico · mustacc.io",
+  "short_name": "Cocorico",
+  "description": "Le memory des sons pour les tout-petits : une carte fait le son, l'autre montre l'image.",
+  "lang": "fr",
+  "start_url": "/cocorico/",
+  "scope": "/cocorico/",
+  "display": "fullscreen",
+  "background_color": "#ffcf33",
+  "theme_color": "#ffcf33",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
