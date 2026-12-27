@@ -4,9 +4,9 @@ Un memory pour les tout-petits (dès 3 ans). Une carte fait le son, l'autre mont
 
 ## Comment on joue
 
-- Les cartes avec une oreille font un bruit, les cartes avec des yeux cachent une image. On retourne une de chaque.
-- Si ça va ensemble, l'image apparaît sur les deux cartes. Sinon elles se referment, sans bruit d'erreur ni score.
-- Une paire trouvée reste jouable : on tape dessus pour réentendre le son.
+- Les cartes avec une oreille font un bruit, les cartes bleues cachent une image. On retourne une de chaque.
+- Si ça va ensemble, le son se rejoue et les deux cartes disparaissent. Sinon elles se referment, sans bruit d'erreur ni score.
+- Une carte son ne montre jamais l'image, seulement un haut-parleur.
 - L'enfant peut taper partout, le jeu suit le mouvement et ne se bloque pas.
 
 ## Réglages (pour les parents)

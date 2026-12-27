@@ -61,7 +61,7 @@
   .rond{position:absolute;z-index:3;width:52px;height:52px;border-radius:50%;background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 4px 0 rgba(0,0,0,.2)}
   .rond svg{width:54%;height:54%;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
   #retour{left:calc(12px + var(--sl));top:calc(12px + var(--st))}
-  #encore{width:clamp(96px,24vmin,150px);height:clamp(96px,24vmin,150px);left:50%;bottom:calc(5vh + var(--sb));margin-left:calc(clamp(96px,24vmin,150px)/-2);background:var(--jaune);box-shadow:0 8px 0 #c98f00;animation:appel 1.6s 1s infinite}
+  #encore{width:clamp(96px,24vmin,150px);height:clamp(96px,24vmin,150px);left:50%;top:50%;margin:calc(clamp(96px,24vmin,150px)/-2);background:var(--jaune);box-shadow:0 8px 0 #c98f00;animation:appel 1.6s 1s infinite}
   #encore:active{transform:translateY(6px);box-shadow:0 2px 0 #c98f00}
 
   .carte{width:var(--t);height:var(--t);perspective:calc(var(--t)*5);animation:pose .45s backwards cubic-bezier(.3,1.5,.6,1);animation-delay:calc(var(--i)*55ms)}
@@ -74,7 +74,6 @@
   .dos img{width:58%;height:58%}
   .face{background:#fff;transform:rotateY(180deg)}
   .face img{width:78%;height:78%}
-  .son .dessin{position:absolute;scale:0;transition:scale .4s cubic-bezier(.3,1.7,.5,1)}
   .son .face{background:#fff3c4}
   .haut-parleur{width:50%!important;height:50%!important;transition:opacity .2s;z-index:1}
   .onde{position:absolute;width:50%;height:50%;border-radius:50%;border:calc(var(--t)*.035) solid #ff9d1f;opacity:0}
@@ -82,9 +81,9 @@
   .joue .onde+.onde{animation-delay:.6s}
   .ouverte .corps{transform:rotateY(180deg)}
   .trouvee .face{background:#fff;box-shadow:0 0 0 calc(var(--t)*.045) var(--jaune),0 calc(var(--t)*.08) 0 rgba(0,0,0,.22)}
-  .trouvee .dessin{scale:1}
-  .trouvee .haut-parleur,.trouvee .onde{display:none}
-  .trouvee.joue .dessin{animation:danse .5s infinite}
+  .trouvee{pointer-events:none}
+  .trouvee.joue .face img{animation:danse .5s infinite}
+  .partie{visibility:hidden;opacity:0;transform:scale(.2) rotate(20deg);transition:transform .4s ease-in,opacity .4s ease-in,visibility 0s .4s}
   .rate{animation:non .4s}
   .indice{animation:indice .8s}
 
@@ -252,10 +251,10 @@ async function lancer(theme){
 function creer(c,i){
   const el=c.el=document.createElement('button');
   el.type='button';el.className='carte '+c.genre;el.style.setProperty('--i',i);
-  const dos=c.genre==='son'?'oreille':'yeux';
-  el.innerHTML=`<span class="corps"><span class="dos"><img src="images/${dos}.svg" alt=""></span><span class="face">`
-    +(c.genre==='son'?'<i class="onde"></i><i class="onde"></i><img class="haut-parleur" src="images/son.svg" alt="">':'')
-    +`<img class="dessin" src="images/${c.id}.svg" alt=""></span></span>`;
+  el.innerHTML=`<span class="corps"><span class="dos">${c.genre==='son'?'<img src="images/oreille.svg" alt="">':''}</span><span class="face">`
+    // jamais l'image sur une carte son : elle donnerait la réponse
+    +(c.genre==='son'?'<i class="onde"></i><i class="onde"></i><img class="haut-parleur" src="images/son.svg" alt="">':`<img src="images/${c.id}.svg" alt="">`)
+    +'</span></span>';
   c.numero=i+1;etiquette(c);
   el.onclick=()=>toucher(c);
   return el;
@@ -279,10 +278,7 @@ function secouer(c,classe){c.el.classList.remove('rate','indice');void c.el.offs
 async function toucher(c){
   const p=partie;if(!p) return;
   p.depuis=Date.now();reveiller();
-  if(c.etat==='trouvee'){       // une paire trouvée reste un jouet
-    if(!p.ouvertes.son&&!p.ouvertes.image) jouer(c.tampon,p.cartes.filter(x=>x.id===c.id));
-    return;
-  }
+  if(c.etat==='trouvee') return;
   // images visibles : il faut d'abord un son
   if(c.visible&&!p.ouvertes.son){p.cartes.forEach(x=>{if(x.genre==='son'&&x.etat==='cachee') secouer(x,'indice');});return;}
 
@@ -331,11 +327,12 @@ async function gagner(p,s,im,rejouer){
     if(partie!==p) return;
     if(!p.ouvertes.son) await jouer(s.tampon,[s,im]);
   }else await attendre(900);
+  if(partie!==p) return;
+  for(const c of [s,im]) c.el.classList.add('partie');   // la place reste vide, les autres cartes ne bougent pas
   if(fini&&partie===p) fete(p);
 }
 function fete(p){
   victoire();dire('Bravo, tout est trouvé !');
-  p.cartes.forEach((c,i)=>setTimeout(()=>{if(partie===p) secouer(c,'indice');},i*90));
   const couleurs=['#ffcf33','#ff5d5d','#3ec7ff','#fff','#8f5bff','#4fd67a'];
   for(let i=0;i<60;i++){
     const e=document.createElement('i');e.className='confetti';
@@ -343,7 +340,7 @@ function fete(p){
     e.onanimationend=()=>e.remove();
     $('jeu').append(e);
   }
-  $('encore').hidden=false;disposer();
+  $('encore').hidden=false;
 }
 function accueil(){
   partie=null;silence();
@@ -356,8 +353,7 @@ function accueil(){
 function disposer(){
   if(!partie||!partie.cartes.length) return;
   const z=$('plateau'),n=partie.cartes.length,portrait=innerHeight>innerWidth;
-  const bas=$('encore').hidden?0:$('encore').offsetHeight+innerHeight*.05+10;
-  z.style.padding=portrait?`60px 0 ${bas}px`:`0 60px ${bas}px`;
+  z.style.padding=portrait?'60px 0 0':'0 60px';
   const s=getComputedStyle(z),L=z.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),H=z.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
   let mieux={t:0,c:1};
   for(let c=1;c<=n;c++){
