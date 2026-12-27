@@ -1,11 +1,11 @@
 /* Service worker de Cocorico : tout le jeu hors ligne. Changer VERSION quand une image ou un son change. */
-const VERSION='cocorico-v2';
+const VERSION='cocorico-v3';
 const CARTES=['accordeon','atchoum','avion','bateau','bebe','chat','chien','cloche',
   'cochon','coq','flute','grenouille','guitare','helicoptere','moto','mouton',
   'oiseau','orage','piano','pompiers','porte','reveil','ronflement','saxophone',
   'tambour','toilettes','train','trompette','vache','velo','violon','voiture'];
 const SHELL=['./','manifest.webmanifest','grandstander-800.woff2','icons/icon-192.png','icons/icon-512.png','icons/icon.svg','icons/apple-touch-icon.png',
-  'images/oreille.svg','images/son.svg',...CARTES.flatMap(c=>[`images/${c}.svg`,`sons/${c}.mp3`])];
+  'images/son.svg',...CARTES.flatMap(c=>[`images/${c}.svg`,`sons/${c}.mp3`])];
 
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()));
