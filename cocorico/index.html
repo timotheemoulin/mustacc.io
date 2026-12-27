@@ -251,7 +251,7 @@ async function lancer(theme){
 function creer(c,i){
   const el=c.el=document.createElement('button');
   el.type='button';el.className='carte '+c.genre;el.style.setProperty('--i',i);
-  el.innerHTML=`<span class="corps"><span class="dos">${c.genre==='son'?'<img src="images/oreille.svg" alt="">':''}</span><span class="face">`
+  el.innerHTML=`<span class="corps"><span class="dos">${c.genre==='son'?'<img src="images/son.svg" alt="">':''}</span><span class="face">`
     // jamais l'image sur une carte son : elle donnerait la réponse
     +(c.genre==='son'?'<i class="onde"></i><i class="onde"></i><img class="haut-parleur" src="images/son.svg" alt="">':`<img src="images/${c.id}.svg" alt="">`)
     +'</span></span>';
@@ -367,7 +367,7 @@ function disposer(){
 }
 addEventListener('resize',disposer);
 
-// rien ne bouge depuis un moment : les oreilles font signe
+// rien ne bouge depuis un moment : les cartes son font signe
 setInterval(()=>{
   const p=partie;
   if(!p||!p.restantes||source||document.hidden||Date.now()-p.depuis<9000) return;
